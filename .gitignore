@@ -1,0 +1,20 @@
+﻿# Arquivos e pastas gerados pelo .NET
+**/bin/
+**/obj/
+
+# Arquivos de usuário do Visual Studio
+*.user
+*.suo
+
+# Logs
+**/logs/
+*.log
+
+# Arquivos temporários
+*.tmp
+*.temp
+
+# Configurações locais
+.env
+.env.*
+!.env.example

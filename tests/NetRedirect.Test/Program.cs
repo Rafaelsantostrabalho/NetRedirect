@@ -1,336 +1,225 @@
 ﻿
 using NetRedirect.Engine;
 
-static async Task<string?> GetPreferredAdapterIdAsync(
-    NetworkAdapterInfo primary,
-    NetworkAdapterInfo backup)
-{
-    var routes = await NetworkRouteManager.GetDefaultRoutesAsync();
+int passed = 0;
+int failed = 0;
 
-    var preferred = routes
-        .Where(route => route.State == "Alive")
-        .OrderBy(route => route.EffectiveMetric)
-        .FirstOrDefault();
-
-    if (preferred is null)
-        return null;
-
-    if (string.Equals(
-        preferred.InterfaceAlias,
-        primary.Name,
-        StringComparison.OrdinalIgnoreCase))
-        return primary.Id;
-
-    if (string.Equals(
-        preferred.InterfaceAlias,
-        backup.Name,
-        StringComparison.OrdinalIgnoreCase))
-        return backup.Id;
-
-    return null;
-}
-
-static void ShowHealth(
-    string name,
-    NetworkHealthResult health)
-{
-    string status = health.IsOnline ? "ONLINE" : "OFFLINE";
-
-    Console.WriteLine(
-        $"{name}: {status} | Qualidade: {health.Quality}");
-
-    Console.WriteLine(
-        $"  Latência média: {health.ResponseTimeMs} ms");
-
-    Console.WriteLine(
-        $"  Testes: {health.SuccessfulTests}/{health.TotalTests} " +
-        $"sucessos | {health.FailedTests} falhas");
-
-    Console.WriteLine(
-        $"  Falhas: {health.FailureRatePercent:F1}%");
-
-    Console.WriteLine(
-        $"  Destinos: {health.TestedAddress}");
-
-    string state = !health.IsOnline
-    ? "OFFLINE"
-    : health.IsDegraded
-        ? "DEGRADADO"
-        : "NORMAL";
-
-Console.WriteLine($"  Estado: {state}");
-
-    Console.WriteLine(
-        $"  Detalhes: {health.Message}");
-}
-
-static string GetAdapterName(
-    string? adapterId,
-    NetworkAdapterInfo primary,
-    NetworkAdapterInfo backup)
-{
-    if (adapterId == primary.Id)
-        return primary.Name;
-
-    if (adapterId == backup.Id)
-        return backup.Name;
-
-    return "Nenhuma rota identificada";
-}
-
-Console.WriteLine("=== NETREDIRECT - FAILOVER AUTOMÁTICO ===");
-Console.WriteLine("Monitoramento contínuo das conexões.");
-Console.WriteLine("Intervalo entre verificações: 3 segundos.");
-Console.WriteLine("Pressione CTRL+C para encerrar.");
+Console.WriteLine("========================================");
+Console.WriteLine(" NETREDIRECT - TESTES DO MOTOR DE DECISÃO");
+Console.WriteLine(" MODO SIMULADO - SEM ALTERAÇÃO DE ROTAS");
+Console.WriteLine("========================================");
 Console.WriteLine();
 
-var adapters = NetworkAdapterInfo.GetAdapters();
-
-var primary = adapters.FirstOrDefault(
-    adapter => adapter.Category == "Ethernet");
-
-var backup = adapters.FirstOrDefault(
-    adapter => adapter.Category == "Samsung USB");
-
-if (primary is null || backup is null)
+RunTest("Inicialização com ambas as conexões saudáveis", () =>
 {
-    Console.WriteLine(
-        "Não foi possível localizar as duas conexões.");
+    var engine = new FailoverDecisionEngine();
+    var (primary, backup) = CreateAdapters();
 
-    return;
-}
+    engine.Update(
+        primary, Healthy(),
+        backup, Healthy());
 
-Console.WriteLine("=== INTERFACES ===");
-Console.WriteLine($"Principal: {primary.Name}");
-Console.WriteLine($"Gateway: {primary.Gateway}");
-Console.WriteLine($"Reserva: {backup.Name}");
-Console.WriteLine($"Gateway: {backup.Gateway}");
+    AssertEqual(primary.Id, engine.ActiveAdapterId,
+        "Deveria selecionar a conexão principal.");
+});
+
+RunTest("Uma falha na principal não provoca failover", () =>
+{
+    var engine = new FailoverDecisionEngine();
+    var (primary, backup) = CreateAdapters();
+
+    engine.Update(primary, Healthy(), backup, Healthy());
+
+    engine.Update(primary, Offline(), backup, Healthy());
+
+    AssertEqual(primary.Id, engine.ActiveAdapterId,
+        "Uma única falha não deveria provocar troca.");
+});
+
+RunTest("Duas falhas na principal provocam failover", () =>
+{
+    var engine = new FailoverDecisionEngine();
+    var (primary, backup) = CreateAdapters();
+
+    engine.Update(primary, Healthy(), backup, Healthy());
+
+    engine.Update(primary, Offline(), backup, Healthy());
+    engine.Update(primary, Offline(), backup, Healthy());
+
+    AssertEqual(backup.Id, engine.ActiveAdapterId,
+        "Deveria selecionar a conexão reserva.");
+});
+
+RunTest("Recuperação exige três amostras saudáveis", () =>
+{
+    var engine = new FailoverDecisionEngine();
+    var (primary, backup) = CreateAdapters();
+
+    engine.Update(primary, Healthy(), backup, Healthy());
+
+    engine.Update(primary, Offline(), backup, Healthy());
+    engine.Update(primary, Offline(), backup, Healthy());
+
+    AssertEqual(backup.Id, engine.ActiveAdapterId,
+        "Deveria estar usando a reserva.");
+
+    engine.Update(primary, Healthy(), backup, Healthy());
+
+    AssertEqual(backup.Id, engine.ActiveAdapterId,
+        "Não deveria retornar após uma amostra.");
+
+    engine.Update(primary, Healthy(), backup, Healthy());
+
+    AssertEqual(backup.Id, engine.ActiveAdapterId,
+        "Não deveria retornar após duas amostras.");
+
+    engine.Update(primary, Healthy(), backup, Healthy());
+
+    AssertEqual(primary.Id, engine.ActiveAdapterId,
+        "Deveria retornar após três amostras.");
+});
+
+RunTest("Duas conexões indisponíveis deixam o motor sem ativo", () =>
+{
+    var engine = new FailoverDecisionEngine();
+    var (primary, backup) = CreateAdapters();
+
+    engine.Update(primary, Offline(), backup, Offline());
+    engine.Update(primary, Offline(), backup, Offline());
+
+    AssertEqual<string?>(null, engine.ActiveAdapterId,
+        "Não deveria selecionar uma conexão indisponível.");
+});
+
+RunTest("Degradação persistente provoca failover", () =>
+{
+    var engine = new FailoverDecisionEngine();
+    var (primary, backup) = CreateAdapters();
+
+    engine.Update(primary, Healthy(), backup, Healthy());
+
+    engine.Update(primary, Degraded(), backup, Healthy());
+
+    AssertEqual(primary.Id, engine.ActiveAdapterId,
+        "Uma amostra degradada não deveria provocar troca.");
+
+    engine.Update(primary, Degraded(), backup, Healthy());
+
+    AssertEqual(backup.Id, engine.ActiveAdapterId,
+        "Duas amostras degradadas deveriam provocar failover.");
+});
+
 Console.WriteLine();
+Console.WriteLine("========================================");
+Console.WriteLine($" RESULTADO: {passed} aprovados | {failed} reprovados");
+Console.WriteLine("========================================");
 
-var initialPreferredId =
-    await GetPreferredAdapterIdAsync(primary, backup);
+return failed == 0 ? 0 : 1;
 
-if (initialPreferredId != primary.Id)
-{
-    Console.WriteLine(
-        "Inicialização bloqueada: a Ethernet não é a conexão prioritária.");
 
-    Console.WriteLine(
-        "Confira as métricas antes de iniciar o monitoramento.");
-
-    return;
-}
-
-RouteSwitchPlan? originalPlan = null;
-
-try
-{
-    var plan = await NetworkRouteManager.CreateSwitchPlanAsync(
-        primary,
-        backup,
-        backup);
-
-    if (plan.IsValid && plan.Changes.Count > 0)
-    {
-        originalPlan = plan;
-        Console.WriteLine("Configurações originais capturadas.");
-    }
-    else
-    {
-        Console.WriteLine(
-            $"Aviso: não foi possível capturar o plano original: {plan.Message}");
-    }
-}
-catch (Exception ex)
-{
-    Console.WriteLine(
-        $"Aviso ao capturar configurações: {ex.Message}");
-}
-
-Console.WriteLine();
-
-var decisionEngine = new FailoverDecisionEngine();
-
-while (true)
+void RunTest(string name, Action test)
 {
     try
     {
-        Console.WriteLine();
-        Console.WriteLine(
-            $"=== DIAGNÓSTICO {DateTime.Now:HH:mm:ss} ===");
+        test();
 
-        var primaryHealth =
-    await NetworkHealthChecker.CheckAsync(primary);
+        passed++;
 
-var backupHealth =
-    await NetworkHealthChecker.CheckAsync(backup);
-
-        ShowHealth(primary.Name, primaryHealth);
-        ShowHealth(backup.Name, backupHealth);
-
-        // A decisão ainda utiliza a lógica anterior:
-        // falhas e recuperações consecutivas de conectividade.
-        decisionEngine.Update(
-            primary,
-            primaryHealth,
-            backup,
-            backupHealth);
-
-        Console.WriteLine();
-        Console.WriteLine($"DECISÃO: {decisionEngine.Status}");
-
-        var desiredAdapterId =
-            decisionEngine.ActiveAdapterId;
-
-        var actualAdapterId =
-            await GetPreferredAdapterIdAsync(primary, backup);
-
-        Console.WriteLine(
-            $"Rota preferida pelo Windows: " +
-            GetAdapterName(actualAdapterId, primary, backup));
-
-        if (desiredAdapterId is null)
-        {
-            Console.WriteLine(
-                "Aguardando uma conexão disponível.");
-
-            Console.WriteLine(
-                "Nenhuma alteração de rota será executada.");
-        }
-        else if (desiredAdapterId == backup.Id)
-        {
-            Console.WriteLine();
-
-            if (originalPlan is null ||
-                !originalPlan.IsValid ||
-                originalPlan.Changes.Count == 0)
-            {
-                Console.WriteLine(
-                    "Tentando capturar as configurações originais...");
-
-                var newPlan =
-                    await NetworkRouteManager.CreateSwitchPlanAsync(
-                        primary,
-                        backup,
-                        backup);
-
-                if (newPlan.IsValid &&
-                    newPlan.Changes.Count > 0)
-                {
-                    originalPlan = newPlan;
-                    Console.WriteLine("Configurações originais capturadas.");
-                }
-                else
-                {
-                    Console.WriteLine(
-                        $"Não foi possível capturar o plano: {newPlan.Message}");
-                }
-            }
-
-            if (originalPlan is null ||
-                !originalPlan.IsValid ||
-                originalPlan.Changes.Count == 0)
-            {
-                Console.WriteLine(
-                    "Failover bloqueado: não há plano seguro disponível.");
-            }
-            else
-            {
-                bool failoverApplied =
-                    await NetworkRouteManager.IsPlanAppliedAsync(
-                        originalPlan);
-
-                if (failoverApplied)
-                {
-                    Console.WriteLine(
-                        "Failover já aplicado. Nenhuma alteração necessária.");
-                }
-                else
-                {
-                    Console.WriteLine("=== EXECUTANDO FAILOVER ===");
-
-                    var result =
-    await NetworkRouteManager.ExecuteFailoverAsync(
-        backup,
-        originalPlan,
-        confirmed: true);
-
-                    Console.WriteLine(result);
-                }
-            }
-        }
-        else if (desiredAdapterId == primary.Id)
-        {
-            Console.WriteLine();
-
-            if (originalPlan is null ||
-                !originalPlan.IsValid ||
-                originalPlan.Changes.Count == 0)
-            {
-                Console.WriteLine(
-                    "Retorno bloqueado: o plano original não está disponível.");
-            }
-            else
-            {
-                var recoveryPlan =
-                    NetworkRouteManager.CreateSimulatedRecoveryPlan(
-                        primary,
-                        backup,
-                        originalPlan);
-
-                bool recoveryApplied =
-                    await NetworkRouteManager.IsPlanAppliedAsync(
-                        recoveryPlan);
-
-                if (recoveryApplied)
-                {
-                    Console.WriteLine(
-                        "Configurações originais já restauradas. " +
-                        "Nenhuma alteração necessária.");
-                }
-                else
-                {
-                    Console.WriteLine(
-                        "=== RESTAURANDO CONEXÃO PRINCIPAL ===");
-
-                    var result =
-                        await NetworkRouteManager.ExecuteRecoveryAsync(
-                            primary,
-                            backup,
-                            originalPlan,
-                            confirmed: true);
-
-                    Console.WriteLine(result);
-                }
-            }
-        }
-
-        Console.WriteLine();
-        Console.WriteLine("=== ESTADO ATUAL DAS ROTAS ===");
-
-        var routes =
-            await NetworkRouteManager.GetDefaultRoutesAsync();
-
-        foreach (var route in routes)
-        {
-            Console.WriteLine(
-                $"{route.InterfaceAlias}: " +
-                $"métrica efetiva {route.EffectiveMetric}, " +
-                $"estado {route.State}");
-        }
-
-        Console.WriteLine(
-            await NetworkRouteManager.GetPreferredConnectionAsync());
+        Console.WriteLine($"[APROVADO] {name}");
     }
     catch (Exception ex)
     {
-        Console.WriteLine();
-        Console.WriteLine(
-            $"ERRO NO MONITORAMENTO: {ex.Message}");
+        failed++;
 
-        Console.WriteLine(
-            "O programa continuará tentando na próxima verificação.");
+        Console.WriteLine($"[REPROVADO] {name}");
+        Console.WriteLine($"  Motivo: {ex.Message}");
     }
+}
 
-    await Task.Delay(TimeSpan.FromSeconds(3));
+static void AssertEqual<T>(
+    T expected,
+    T actual,
+    string message)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+    {
+        throw new InvalidOperationException(
+            $"{message} Esperado: {expected}; recebido: {actual}.");
+    }
+}
+
+static (NetworkAdapterInfo Primary, NetworkAdapterInfo Backup)
+    CreateAdapters()
+{
+    var primary = new NetworkAdapterInfo
+    {
+        Id = "PRIMARY-TEST",
+        Name = "Ethernet Teste",
+        Description = "Adaptador principal simulado",
+        Category = "Ethernet",
+        Status = "Conectado",
+        IPv4Address = "192.168.1.10",
+        Gateway = "192.168.1.1"
+    };
+
+    var backup = new NetworkAdapterInfo
+    {
+        Id = "BACKUP-TEST",
+        Name = "USB Teste",
+        Description = "Adaptador reserva simulado",
+        Category = "Samsung USB",
+        Status = "Conectado",
+        IPv4Address = "10.88.167.10",
+        Gateway = "10.88.167.1"
+    };
+
+    return (primary, backup);
+}
+
+static NetworkHealthResult Healthy()
+{
+    return new NetworkHealthResult
+    {
+        IsOnline = true,
+        IsDegraded = false,
+        Quality = "Boa",
+        ResponseTimeMs = 20,
+        SuccessfulTests = 6,
+        FailedTests = 0,
+        TotalTests = 6,
+        FailureRatePercent = 0,
+        Message = "Conexão simulada saudável."
+    };
+}
+
+static NetworkHealthResult Offline()
+{
+    return new NetworkHealthResult
+    {
+        IsOnline = false,
+        IsDegraded = false,
+        Quality = "Offline",
+        ResponseTimeMs = 0,
+        SuccessfulTests = 0,
+        FailedTests = 6,
+        TotalTests = 6,
+        FailureRatePercent = 100,
+        Message = "Falha simulada."
+    };
+}
+
+static NetworkHealthResult Degraded()
+{
+    return new NetworkHealthResult
+    {
+        IsOnline = true,
+        IsDegraded = true,
+        Quality = "Instável",
+        ResponseTimeMs = 300,
+        SuccessfulTests = 4,
+        FailedTests = 2,
+        TotalTests = 6,
+        FailureRatePercent = 33.3,
+        Message = "Degradação simulada."
+    };
 }
