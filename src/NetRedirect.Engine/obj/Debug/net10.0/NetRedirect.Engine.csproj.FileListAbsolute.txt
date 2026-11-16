@@ -1,0 +1,11 @@
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\bin\Debug\net10.0\NetRedirect.Engine.deps.json
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\bin\Debug\net10.0\NetRedirect.Engine.dll
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\bin\Debug\net10.0\NetRedirect.Engine.pdb
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\NetRedirect.Engine.GeneratedMSBuildEditorConfig.editorconfig
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\NetRedirect.Engine.AssemblyInfoInputs.cache
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\NetRedirect.Engine.AssemblyInfo.cs
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\NetRedirect.Engine.csproj.CoreCompileInputs.cache
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\NetRedirect.Engine.dll
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\refint\NetRedirect.Engine.dll
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\NetRedirect.Engine.pdb
+F:\Projetos\NetRedirect\src\NetRedirect.Engine\obj\Debug\net10.0\ref\NetRedirect.Engine.dll

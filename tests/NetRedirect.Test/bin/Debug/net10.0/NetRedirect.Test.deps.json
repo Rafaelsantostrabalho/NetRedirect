@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "NetRedirect.Test/1.0.0": {
+        "dependencies": {
+          "NetRedirect.Engine": "1.0.0"
+        },
+        "runtime": {
+          "NetRedirect.Test.dll": {}
+        }
+      },
+      "NetRedirect.Engine/1.0.0": {
+        "runtime": {
+          "NetRedirect.Engine.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "NetRedirect.Test/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "NetRedirect.Engine/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
