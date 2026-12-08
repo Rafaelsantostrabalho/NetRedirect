@@ -23,8 +23,30 @@ public static class SettingsStore
 
             string json = File.ReadAllText(FilePath);
 
-            return JsonSerializer.Deserialize<NetRedirectSettings>(json)
-                   ?? new NetRedirectSettings();
+            NetRedirectSettings settings =
+                JsonSerializer.Deserialize<NetRedirectSettings>(json)
+                ?? new NetRedirectSettings();
+
+            // Migração da configuração antiga.
+            if (string.IsNullOrWhiteSpace(settings.PrimaryAdapterId) &&
+                !string.IsNullOrWhiteSpace(settings.SelectedAdapterId))
+            {
+                settings.PrimaryAdapterId = settings.SelectedAdapterId;
+                settings.SelectedAdapterId = null;
+
+                try
+                {
+                    Save(settings);
+                }
+                catch (Exception ex) when (
+                    ex is IOException or
+                    UnauthorizedAccessException)
+                {
+                    // Mantém a configuração migrada em memória.
+                }
+            }
+
+            return settings;
         }
         catch (Exception ex) when (
             ex is IOException or
@@ -53,4 +75,3 @@ public static class SettingsStore
         File.Move(temporaryFile, FilePath, true);
     }
 }
-

@@ -1,184 +1,411 @@
-﻿
-<Window x:Class="NetRedirect.UI.MainWindow"
+﻿<Window x:Class="NetRedirect.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NetRedirect"
-        Height="570"
-        Width="850"
-        MinHeight="500"
-        MinWidth="750"
+        Height="820"
+        Width="1000"
+        MinHeight="720"
+        MinWidth="850"
         WindowStartupLocation="CenterScreen"
-        Background="#10141D">
+        Background="#0B1120"
+        Foreground="#E5EAF3">
 
     <Window.Resources>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#E8EDF5"/>
+
+        <SolidColorBrush x:Key="PanelBrush" Color="#151E2E"/>
+        <SolidColorBrush x:Key="InputBrush" Color="#0B1424"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#29364B"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#91A0B8"/>
+
+        <Style TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground" Value="#E5EAF3"/>
         </Style>
 
-        <Style TargetType="Button">
+        <Style TargetType="{x:Type Button}">
             <Setter Property="Background" Value="#2563EB"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="Padding" Value="16,10"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
         </Style>
 
-        <Style TargetType="ComboBox">
-            <Setter Property="Padding" Value="8"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="MinHeight" Value="38"/>
+        <Style TargetType="{x:Type TextBox}">
+            <Setter Property="Background" Value="{StaticResource InputBrush}"/>
+            <Setter Property="Foreground" Value="#E5EAF3"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="FontSize" Value="13"/>
         </Style>
+
+        <!-- ComboBox escuro -->
+        <Style TargetType="{x:Type ComboBox}">
+            <Setter Property="Background" Value="#0B1424"/>
+            <Setter Property="Foreground" Value="#E5EAF3"/>
+            <Setter Property="BorderBrush" Value="#29364B"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="MaxDropDownHeight" Value="250"/>
+
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="{x:Type ComboBoxItem}">
+                        <Setter Property="Background" Value="#151E2E"/>
+                        <Setter Property="Foreground" Value="#E5EAF3"/>
+                        <Setter Property="Padding" Value="10,8"/>
+
+                        <Style.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter Property="Background" Value="#29364B"/>
+                            </Trigger>
+
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="#2563EB"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBox}">
+                        <Grid>
+
+                            <Border x:Name="ComboBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="5"/>
+
+                            <TextBlock
+                                Margin="10,3,32,3"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Left"
+                                Text="{Binding SelectedItem.Name,
+                                    RelativeSource={RelativeSource TemplatedParent}}"
+                                Foreground="{TemplateBinding Foreground}"
+                                IsHitTestVisible="False"/>
+
+                            <ToggleButton
+                                Width="30"
+                                HorizontalAlignment="Right"
+                                Focusable="False"
+                                ClickMode="Press"
+                                IsChecked="{Binding IsDropDownOpen,
+                                    RelativeSource={RelativeSource TemplatedParent},
+                                    Mode=TwoWay}">
+
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                        <Border Background="Transparent">
+                                            <Path Data="M 0 0 L 4 4 L 8 0"
+                                                  Stroke="#91A0B8"
+                                                  StrokeThickness="1.5"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <Popup x:Name="PART_Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False">
+
+                                <Border Background="#151E2E"
+                                        BorderBrush="#29364B"
+                                        BorderThickness="1"
+                                        CornerRadius="5"
+                                        Margin="0,4,0,0">
+
+                                    <ScrollViewer
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        VerticalScrollBarVisibility="Auto">
+
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+
+                        </Grid>
+
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ComboBorder"
+                                        Property="Opacity"
+                                        Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     </Window.Resources>
 
-    <Grid Margin="30">
+    <Grid Margin="32">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Cabeçalho -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,28">
-            <TextBlock Text="NetRedirect"
-                       FontSize="30"
-                       FontWeight="Bold"/>
-
-            <TextBlock Text="Gerenciamento de conexões por aplicativo"
-                       Foreground="#9CA9BC"
-                       FontSize="14"
-                       Margin="0,5,0,0"/>
-        </StackPanel>
-
-        <!-- Executável -->
-        <Border Grid.Row="1"
-                Background="#1B2230"
-                CornerRadius="10"
-                Padding="20"
-                Margin="0,0,0,18">
+        <Grid Grid.Row="0" Margin="0,0,0,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
 
             <StackPanel>
-                <TextBlock Text="APLICATIVO"
-                           Foreground="#93A4BD"
-                           FontSize="11"
-                           FontWeight="Bold"
-                           Margin="0,0,0,12"/>
-
-                <TextBlock Text="Executável que utilizará a conexão selecionada"
+                <TextBlock Text="NetRedirect"
+                           FontSize="30"
+                           FontWeight="Bold"/>
+                <TextBlock Text="Monitoramento e failover automático"
+                           Foreground="{StaticResource MutedBrush}"
                            FontSize="14"
-                           Margin="0,0,0,10"/>
-
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBox x:Name="ExecutablePathTextBox"
-                             Grid.Column="0"
-                             IsReadOnly="True"
-                             Padding="10"
-                             Background="#10141D"
-                             Foreground="White"
-                             BorderBrush="#354258"
-                             VerticalContentAlignment="Center"
-                             Text="Nenhum executável selecionado"/>
-
-                    <Button Grid.Column="1"
-                            Content="Selecionar EXE"
-                            Margin="10,0,0,0"
-                            Click="SelectExeButton_Click"/>
-                </Grid>
+                           Margin="0,6,0,0"/>
             </StackPanel>
-        </Border>
 
-        <!-- Conexão -->
-        <Border Grid.Row="2"
-                Background="#1B2230"
-                CornerRadius="10"
-                Padding="20"
-                Margin="0,0,0,18">
+            <Border Grid.Column="1"
+                    Background="#332D1A"
+                    BorderBrush="#66512A"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14,9"
+                    VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8"
+                            Height="8"
+                            Fill="#F59E0B"
+                            Margin="0,0,9,0"
+                            VerticalAlignment="Center"/>
+                    <TextBlock Text="MODO DE PREPARAÇÃO"
+                               Foreground="#FBBF24"
+                               FontSize="11"
+                               FontWeight="Bold"/>
+                </StackPanel>
+            </Border>
+        </Grid>
 
-            <StackPanel>
-                <TextBlock Text="CONEXÃO DE SAÍDA"
-                           Foreground="#93A4BD"
-                           FontSize="11"
-                           FontWeight="Bold"
-                           Margin="0,0,0,12"/>
+        <!-- Painel principal de failover -->
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-                <TextBlock Text="Escolha a conexão exclusiva do aplicativo"
-                           FontSize="14"
-                           Margin="0,0,0,10"/>
+            <!-- Conexões principal e alternativa -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <ComboBox x:Name="AdapterComboBox"
-                              Grid.Column="0"
-                              SelectionChanged="AdapterComboBox_SelectionChanged"
-                              DisplayMemberPath="Name"/>
-
-                    <Button Grid.Column="1"
-                            Content="Atualizar"
-                            Margin="10,0,0,0"
-                            Click="RefreshButton_Click"/>
-                </Grid>
-
-                <Border Background="#10141D"
-                        CornerRadius="6"
-                        Padding="12"
-                        Margin="0,14,0,0">
-
+                <Border Grid.Column="0"
+                        Background="{StaticResource PanelBrush}"
+                        BorderBrush="#2563EB"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="22"
+                        Margin="0,0,10,0">
                     <StackPanel>
-                        <TextBlock Text="Detalhes da conexão"
+                        <TextBlock Text="01  /  CONEXÃO PRINCIPAL"
                                    Foreground="#93A4BD"
+                                   FontSize="11"
+                                   FontWeight="Bold"/>
+                        <TextBlock Text="Internet principal"
+                                   FontSize="21"
                                    FontWeight="SemiBold"
-                                   Margin="0,0,0,8"/>
-
-                        <TextBlock x:Name="AdapterDetailsText"
-                                   Text="Nenhuma conexão selecionada"
+                                   Margin="0,14,0,6"/>
+                        <TextBlock Text="Interface preferencial para a conexão."
+                                   Foreground="{StaticResource MutedBrush}"
                                    FontSize="13"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,16"/>
+                        <ComboBox x:Name="AdapterComboBox"
+                                  SelectionChanged="AdapterComboBox_SelectionChanged"
+                                  DisplayMemberPath="Name"/>
+                        <TextBlock Text="ESTADO DA CONEXÃO"
+                                   Foreground="#93A4BD"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Margin="0,16,0,6"/>
+                        <TextBlock x:Name="PrimaryConnectionStateText"
+                                   Text="Aguardando configuração"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
                                    TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
-            </StackPanel>
+
+                <Border Grid.Column="1"
+                        Background="{StaticResource PanelBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="22"
+                        Margin="10,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="02  /  CONEXÃO ALTERNATIVA"
+                                   Foreground="#93A4BD"
+                                   FontSize="11"
+                                   FontWeight="Bold"/>
+                        <TextBlock Text="Internet alternativa"
+                                   FontSize="21"
+                                   FontWeight="SemiBold"
+                                   Margin="0,14,0,6"/>
+                        <TextBlock Text="Interface de reserva para o failover."
+                                   Foreground="{StaticResource MutedBrush}"
+                                   FontSize="13"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,16"/>
+                        <ComboBox x:Name="BackupAdapterComboBox"
+                                  SelectionChanged="BackupAdapterComboBox_SelectionChanged"
+                                  DisplayMemberPath="Name"/>
+                        <TextBlock Text="ESTADO DA CONEXÃO"
+                                   Foreground="#93A4BD"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Margin="0,16,0,6"/>
+                        <TextBlock x:Name="BackupConnectionStateText"
+                                   Text="Aguardando configuração"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Estado do monitoramento -->
+            <Border Grid.Row="1"
+                    Background="#111C2D"
+                    BorderBrush="#29405D"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20"
+                    Margin="0,20,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="42"
+                            Height="42"
+                            Background="#1D3557"
+                            CornerRadius="10"
+                            VerticalAlignment="Top">
+                        <TextBlock Text="↔"
+                                   Foreground="#60A5FA"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1"
+                                Margin="16,0,0,0">
+                        <TextBlock Text="FAILOVER AUTOMÁTICO"
+                                   Foreground="#93A4BD"
+                                   FontSize="10"
+                                   FontWeight="Bold"/>
+                        <TextBlock x:Name="MonitoringStateText"
+                                   Text="Monitoramento ainda não iniciado"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Margin="0,5,0,8"/>
+                        <TextBlock x:Name="FailoverStateText"
+                                   Text="Estado: aguardando integração com o motor de decisão"
+                                   Foreground="#A9B8CE"
+                                   FontSize="13"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Detalhes e eventos -->
+            <Grid Grid.Row="2" Margin="0,20,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        Background="{StaticResource PanelBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20"
+                        Margin="0,0,10,0">
+                    <StackPanel>
+                        <TextBlock Text="DETALHES DA CONEXÃO PRINCIPAL"
+                                   Foreground="#93A4BD"
+                                   FontSize="10"
+                                   FontWeight="Bold"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      Margin="0,12,0,0">
+                            <TextBlock x:Name="AdapterDetailsText"
+                                       Text="Selecione a interface principal."
+                                       FontSize="12"
+                                       TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1"
+                        Background="{StaticResource PanelBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20"
+                        Margin="10,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="ÚLTIMO EVENTO"
+                                   Foreground="#93A4BD"
+                                   FontSize="10"
+                                   FontWeight="Bold"/>
+                        <TextBlock x:Name="LastEventText"
+                                   Text="Nenhum evento de failover registrado."
+                                   FontSize="13"
+                                   TextWrapping="Wrap"
+                                   Margin="0,12,0,0"/>
+                        <Button Content="Atualizar interfaces"
+                                Click="RefreshButton_Click"
+                                Background="#29364B"
+                                HorizontalAlignment="Stretch"
+                                Margin="0,18,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Rodapé de segurança -->
+        <Border Grid.Row="2"
+                Background="#111C2D"
+                BorderBrush="#29405D"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="16"
+                Margin="0,20,0,0">
+            <TextBlock Text="Interface em preparação. O failover automático será conectado ao motor de decisão existente; nenhum processo de executável é monitorado."
+                       Foreground="#A9B8CE"
+                       FontSize="12"
+                       TextWrapping="Wrap"/>
         </Border>
-
-        <!-- Estado -->
-        <Border Grid.Row="3"
-                Background="#1B2230"
-                CornerRadius="10"
-                Padding="20">
-
-            <StackPanel>
-                <TextBlock Text="ESTADO DO NETREDIRECT"
-                           Foreground="#93A4BD"
-                           FontSize="11"
-                           FontWeight="Bold"
-                           Margin="0,0,0,12"/>
-
-                <TextBlock Text="Configuração local"
-                           FontSize="16"
-                           FontWeight="SemiBold"/>
-
-                <TextBlock x:Name="StatusText"
-                           Text="Aguardando seleção do executável e da conexão."
-                           Foreground="#9CA9BC"
-                           Margin="0,8,0,0"
-                           TextWrapping="Wrap"/>
-            </StackPanel>
-        </Border>
-
-        <!-- Rodapé -->
-        <TextBlock Grid.Row="4"
-                   Text="NetRedirect • Versão de desenvolvimento"
-                   Foreground="#64748B"
-                   HorizontalAlignment="Center"
-                   Margin="0,18,0,0"/>
+        <!-- Campos temporários para compatibilidade com o code-behind atual -->
+        <StackPanel Visibility="Collapsed">
+            <TextBlock x:Name="SelectedApplicationText"/>
+            <TextBlock x:Name="SelectedAdapterText"/>
+            <TextBlock x:Name="StatusText"/>
+        </StackPanel>
     </Grid>
+
 </Window>
