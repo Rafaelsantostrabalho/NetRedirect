@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NetRedirect.Engine/NetRedirect.Engine.csproj" />
+    <Project Path="src/NetRedirect.Service/NetRedirect.Service.csproj" />
+    <Project Path="src/NetRedirect.UI/NetRedirect.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NetRedirect.Test/NetRedirect.Test.csproj" />
+  </Folder>
+</Solution>
